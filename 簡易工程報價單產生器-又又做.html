@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>簡易工程報價計算器-又又做</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --success: #059669;
+    --danger: #dc2626;
+    --bg: #f3f4f6;
+    --card: #ffffff;
+    --border: #d1d5db;
+    --text: #111827;
+    --muted: #6b7280;
+  }
+  * { box-sizing: border-box; font-family: "Microsoft JhengHei", "PingFang TC", sans-serif; }
+  body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); }
+  .container { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 16px; color: #1e3a8a; }
+  .card {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .card-title { font-size: 18px; font-weight: bold; margin: 0; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 14px; font-weight: bold; margin-bottom: 4px; color: #374151; }
+  input[type="text"], input[type="number"], input[type="tel"], input[type="date"], textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 15px;
+    font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 90px; line-height: 1.5; }
+  input:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(37,99,235,0.15); }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  th, td { border-bottom: 1px solid #e5e7eb; padding: 8px 6px; text-align: left; font-size: 14px; }
+  th { background: #f9fafb; font-weight: bold; color: #374151; }
+  .num { text-align: right; }
+  .profit-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    background: #eff6ff;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid #bfdbfe;
+  }
+  .profit-box input { width: 65px; padding: 4px 6px; text-align: right; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn-add { background: #e0e7ff; color: #1e40af; padding: 6px 12px; font-size: 13px; }
+  .btn-del { background: #fee2e2; color: var(--danger); padding: 4px 9px; font-size: 12px; }
+  .btn-word { background: #1d4ed8; color: #fff; font-size: 16px; padding: 12px 22px; }
+  .btn-excel { background: #059669; color: #fff; font-size: 16px; padding: 12px 22px; }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+  }
+  .summary-item {
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .summary-item .lbl { font-size: 13px; color: var(--muted); }
+  .summary-item .val { font-size: 22px; font-weight: bold; margin-top: 4px; }
+  .val-quote { color: var(--primary-dark); }
+  .val-profit { color: var(--success); }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 16px; }
+  .note { font-size: 12px; color: var(--muted); text-align: center; margin-top: 8px; }
+  @media (max-width: 640px) {
+    body { padding: 12px; }
+    table { display: block; overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🏗️ 簡易工程報價計算器-又又做</h1>
+
+  <!-- 客戶與工程資料 -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">1. 基本資料</h2>
+    </div>
+    <div class="grid-2">
+      <div style="grid-column: 1 / -1;">
+        <label>公司名字（報價公司）</label>
+        <input type="text" id="companyName" placeholder="例如：XX 工程行 / XX 建築有限公司">
+      </div>
+      <div>
+        <label>工程名稱 (XX 工程)</label>
+        <input type="text" id="projectName" placeholder="例如：浴室防水翻修工程">
+      </div>
+      <div>
+        <label>報價日期</label>
+        <input type="date" id="quoteDate">
+      </div>
+      <div>
+        <label>客戶姓名</label>
+        <input type="text" id="clientName" placeholder="例如：王先生">
+      </div>
+      <div>
+        <label>電話</label>
+        <input type="tel" id="clientPhone" placeholder="例如：0912-345-678">
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label>地址</label>
+        <input type="text" id="clientAddress" placeholder="例如：新北市永和區...">
+      </div>
+    </div>
+  </div>
+
+  <!-- 成本明細（材料） -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">2. 成本明細（材料 / 其他）</h2>
+      <div class="profit-box">
+        預設利潤加成：
+        <input type="number" id="matDefaultMargin" value="30" step="1" onchange="applyDefaultMargin('mat', this.value)"> %
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 30%;">項目</th>
+          <th style="width: 14%;">數量</th>
+          <th style="width: 16%;">單項成本</th>
+          <th style="width: 14%;">利潤(%)</th>
+          <th style="width: 18%;" class="num">報價金額</th>
+          <th style="width: 8%;"></th>
+        </tr>
+      </thead>
+      <tbody id="matBody"></tbody>
+    </table>
+    <div style="margin-top: 10px;">
+      <button class="btn btn-add" onclick="addRow('mat')">＋ 新增材料項目</button>
+    </div>
+  </div>
+
+  <!-- 施工師父 -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">3. 施工師父（工資）</h2>
+      <div class="profit-box">
+        預設利潤加成：
+        <input type="number" id="labDefaultMargin" value="30" step="1" onchange="applyDefaultMargin('lab', this.value)"> %
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 30%;">師父名字 / 工種</th>
+          <th style="width: 14%;">數量/時間</th>
+          <th style="width: 16%;">單項成本</th>
+          <th style="width: 14%;">利潤(%)</th>
+          <th style="width: 18%;" class="num">報價金額</th>
+          <th style="width: 8%;"></th>
+        </tr>
+      </thead>
+      <tbody id="labBody"></tbody>
+    </table>
+    <div style="margin-top: 10px;">
+      <button class="btn btn-add" onclick="addRow('lab')">＋ 新增施工師父</button>
+    </div>
+  </div>
+
+  <!-- 備註 / 付款條件 -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">4. 備註／付款條件</h2>
+    </div>
+    <textarea id="remarks" rows="5" placeholder="例如：&#10;1. 本報價單有效期限為 14 天。&#10;2. 付款方式：簽約訂金 30%，材料進場 40%，完工驗收 30%。&#10;3. 若有追加減項目，另行議價。"></textarea>
+  </div>
+
+  <!-- 總計與匯出 -->
+  <div class="card">
+    <h2 class="card-title" style="margin-bottom: 12px;">5. 利潤與報價總計</h2>
+    <div class="summary-grid">
+      <div class="summary-item">
+        <div class="lbl">總成本（材料＋師父）</div>
+        <div class="val" id="totalCost">$0</div>
+      </div>
+      <div class="summary-item">
+        <div class="lbl">預估總利潤</div>
+        <div class="val val-profit" id="totalProfit">$0</div>
+      </div>
+      <div class="summary-item">
+        <div class="lbl">對客戶報價總金額</div>
+        <div class="val val-quote" id="totalQuote">$0</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-word" onclick="exportWord()">📄 一鍵下載 Word 報價單</button>
+      <button class="btn btn-excel" onclick="exportExcel()">📊 一鍵下載 Excel 報價單</button>
+    </div>
+    <div class="note">※ 匯出為 A4 滿版（主體字級 14pt，備註／付款條件字級 8pt），自動隱藏您的進貨成本與利潤！</div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('quoteDate').valueAsDate = new Date();
+  addRow('mat', '水泥 / 砂石', 1, 3000, 30);
+  addRow('lab', '泥作師父（1天）', 1, 3500, 30);
+
+  function addRow(type, name = '', qty = 1, cost = 0, margin = null) {
+    const body = document.getElementById(type === 'mat' ? 'matBody' : 'labBody');
+    const defaultM = document.getElementById(type === 'mat' ? 'matDefaultMargin' : 'labDefaultMargin').value;
+    const m = margin !== null ? margin : defaultM;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text" class="r-name" value="${escapeHtml(name)}" placeholder="${type === 'mat' ? '輸入項目名稱' : '輸入師父名字/工種'}"></td>
+      <td><input type="number" class="r-qty" value="${qty}" min="0" step="0.5" oninput="recalc()"></td>
+      <td><input type="number" class="r-cost" value="${cost}" min="0" step="100" oninput="recalc()"></td>
+      <td><input type="number" class="r-margin" value="${m}" step="1" oninput="recalc()"></td>
+      <td class="num"><strong class="r-quote">$0</strong></td>
+      <td style="text-align:center;"><button class="btn btn-del" onclick="this.closest('tr').remove(); recalc();">刪除</button></td>
+    `;
+    body.appendChild(tr);
+    recalc();
+  }
+
+  function applyDefaultMargin(type, val) {
+    const body = document.getElementById(type === 'mat' ? 'matBody' : 'labBody');
+    body.querySelectorAll('.r-margin').forEach(inp => inp.value = val);
+    recalc();
+  }
+
+  function recalc() {
+    let totalCost = 0;
+    let totalQuote = 0;
+
+    ['matBody', 'labBody'].forEach(id => {
+      document.getElementById(id).querySelectorAll('tr').forEach(tr => {
+        const qty = parseFloat(tr.querySelector('.r-qty').value) || 0;
+        const cost = parseFloat(tr.querySelector('.r-cost').value) || 0;
+        const margin = parseFloat(tr.querySelector('.r-margin').value) || 0;
+        const rowCost = qty * cost;
+        const rowQuote = Math.round(rowCost * (1 + margin / 100));
+        tr.querySelector('.r-quote').textContent = '$' + rowQuote.toLocaleString('zh-TW');
+        totalCost += rowCost;
+        totalQuote += rowQuote;
+      });
+    });
+
+    const totalProfit = totalQuote - totalCost;
+    document.getElementById('totalCost').textContent = '$' + Math.round(totalCost).toLocaleString('zh-TW');
+    document.getElementById('totalProfit').textContent = '$' + Math.round(totalProfit).toLocaleString('zh-TW');
+    document.getElementById('totalQuote').textContent = '$' + Math.round(totalQuote).toLocaleString('zh-TW');
+  }
+
+  function getQuoteData() {
+    const company = document.getElementById('companyName').value.trim();
+    const project = document.getElementById('projectName').value.trim() || '工程';
+    const date = document.getElementById('quoteDate').value || '';
+    const client = document.getElementById('clientName').value.trim() || '';
+    const phone = document.getElementById('clientPhone').value.trim() || '';
+    const address = document.getElementById('clientAddress').value.trim() || '';
+    const remarks = document.getElementById('remarks').value.trim();
+
+    const items = [];
+    ['matBody', 'labBody'].forEach(id => {
+      const cat = id === 'matBody' ? '材料' : '施工';
+      document.getElementById(id).querySelectorAll('tr').forEach(tr => {
+        const name = tr.querySelector('.r-name').value.trim();
+        const qty = parseFloat(tr.querySelector('.r-qty').value) || 0;
+        const cost = parseFloat(tr.querySelector('.r-cost').value) || 0;
+        const margin = parseFloat(tr.querySelector('.r-margin').value) || 0;
+        if (!name && cost === 0) return;
+        const quote = Math.round(qty * cost * (1 + margin / 100));
+        items.push({ cat, name: name || '未命名項目', qty, quote });
+      });
+    });
+
+    const totalQuote = items.reduce((s, it) => s + it.quote, 0);
+    return { company, project, date, client, phone, address, remarks, items, totalQuote };
+  }
+
+  function exportWord() {
+    const d = getQuoteData();
+    const rows = d.items.map((it, i) => `
+      <tr>
+        <td style="text-align:center;">${i + 1}</td>
+        <td style="text-align:center;">${escapeHtml(it.cat)}</td>
+        <td>${escapeHtml(it.name)}</td>
+        <td style="text-align:center;">${it.qty}</td>
+        <td style="text-align:right;">$${it.quote.toLocaleString('zh-TW')}</td>
+      </tr>
+    `).join('');
+
+    const companyHtml = d.company ? `<div class="company">${escapeHtml(d.company)}</div>` : '';
+    const remarksHtml = d.remarks ? escapeHtml(d.remarks).replace(/\r?\n/g, '<br>') : '&nbsp;';
+
+    const html = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:w="urn:schemas-microsoft-com:office:word"
+            xmlns="http://www.w3.org/TR/REC-html40">
+      <head>
+        <meta charset="utf-8">
+        <title>${escapeHtml(d.project)} 報價單</title>
+        <!--[if gte mso 9]><xml>
+          <w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument>
+        </xml><![endif]-->
+        <style>
+          @page WordSection1 {
+            size: 210mm 297mm;
+            margin: 15mm 15mm 15mm 15mm;
+          }
+          div.WordSection1 { page: WordSection1; }
+          body {
+            font-family: "Microsoft JhengHei", sans-serif;
+            font-size: 14pt;
+            line-height: 1.5;
+            margin: 0;
+            padding: 0;
+          }
+          .company {
+            text-align: center;
+            font-size: 18pt;
+            font-weight: bold;
+            margin-bottom: 4px;
+          }
+          h1 {
+            text-align: center;
+            font-size: 20pt;
+            letter-spacing: 6px;
+            margin: 4px 0;
+          }
+          .project {
+            text-align: center;
+            font-size: 14pt;
+            font-weight: bold;
+            margin: 0 0 12px 0;
+          }
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            margin-top: 8px;
+          }
+          th, td {
+            border: 1px solid #333;
+            padding: 6px 8px;
+            font-size: 14pt;
+            word-wrap: break-word;
+          }
+          th { background-color: #f0f0f0; }
+          .info-table td {
+            border: none;
+            padding: 3px 4px;
+            font-size: 14pt;
+          }
+          .remarks {
+            font-size: 8pt;
+            line-height: 1.4;
+            margin-top: 24px;
+            border-top: 1px dashed #666;
+            padding-top: 6px;
+          }
+          .signature {
+            font-size: 14pt;
+            margin-top: 28px;
+            text-align: right;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="WordSection1">
+          ${companyHtml}
+          <h1>報價單</h1>
+          <div class="project">${escapeHtml(d.project)}</div>
+          <table class="info-table">
+            <tr>
+              <td style="width:55%;"><strong>客戶姓名：</strong>${escapeHtml(d.client)}</td>
+              <td style="width:45%;"><strong>報價日期：</strong>${escapeHtml(d.date)}</td>
+            </tr>
+            <tr>
+              <td colspan="2"><strong>聯絡電話：</strong>${escapeHtml(d.phone)}</td>
+            </tr>
+            <tr>
+              <td colspan="2"><strong>施工地址：</strong>${escapeHtml(d.address)}</td>
+            </tr>
+          </table>
+          <table>
+            <tr>
+              <th style="width:10%;">項次</th>
+              <th style="width:14%;">類別</th>
+              <th style="width:44%;">內容</th>
+              <th style="width:12%;">數量</th>
+              <th style="width:20%;">報價金額</th>
+            </tr>
+            ${rows}
+            <tr>
+              <td colspan="4" style="text-align:right; font-weight:bold;">總計金額（新台幣）</td>
+              <td style="text-align:right; font-weight:bold;">$${d.totalQuote.toLocaleString('zh-TW')}</td>
+            </tr>
+          </table>
+          <div class="remarks">
+            <strong>備註／付款條件：</strong><br>
+            ${remarksHtml}
+          </div>
+          <div class="signature">
+            收款人/客戶簽名 ______________________
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    downloadFile('\ufeff' + html, `${d.project}_報價單.doc`, 'application/msword;charset=utf-8');
+  }
+
+  function exportExcel() {
+    const d = getQuoteData();
+    const rows = d.items.map((it, i) => `
+      <tr style="height:28px;">
+        <td style="text-align:center; font-size:14pt;">${i + 1}</td>
+        <td style="text-align:center; font-size:14pt;">${escapeHtml(it.cat)}</td>
+        <td style="font-size:14pt;">${escapeHtml(it.name)}</td>
+        <td style="text-align:center; font-size:14pt;">${it.qty}</td>
+        <td style="text-align:right; font-size:14pt;">${it.quote}</td>
+      </tr>
+    `).join('');
+
+    const companyRow = d.company
+      ? `<tr><th colspan="5" style="font-size:18pt; text-align:center;">${escapeHtml(d.company)}</th></tr>`
+      : '';
+    const remarksHtml = d.remarks ? escapeHtml(d.remarks).replace(/\r?\n/g, '<br>') : '';
+
+    const html = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:x="urn:schemas-microsoft-com:office:excel"
+            xmlns="http://www.w3.org/TR/REC-html40">
+      <head>
+        <meta charset="utf-8">
+        <!--[if gte mso 9]><xml>
+          <x:ExcelWorkbook>
+            <x:ExcelWorksheets>
+              <x:ExcelWorksheet>
+                <x:Name>報價單</x:Name>
+                <x:WorksheetOptions>
+                  <x:FitToPage/>
+                  <x:Print>
+                    <x:ValidPrinterInfo/>
+                    <x:PaperSizeIndex>9</x:PaperSizeIndex>
+                    <x:FitWidth>1</x:FitWidth>
+                    <x:FitHeight>0</x:FitHeight>
+                    <x:HorizontalResolution>600</x:HorizontalResolution>
+                    <x:VerticalResolution>600</x:VerticalResolution>
+                  </x:Print>
+                  <x:PageSetup>
+                    <x:PageMargins x:Bottom="0.5" x:Left="0.4" x:Right="0.4" x:Top="0.5"/>
+                  </x:PageSetup>
+                </x:WorksheetOptions>
+              </x:ExcelWorksheet>
+            </x:ExcelWorksheets>
+          </x:ExcelWorkbook>
+        </xml><![endif]-->
+        <style>
+          table { border-collapse: collapse; width: 100%; font-family: "Microsoft JhengHei", sans-serif; }
+          td, th { font-size: 14pt; padding: 6px; vertical-align: middle; }
+        </style>
+      </head>
+      <body>
+        <table border="1" style="width:100%;">
+          <colgroup>
+            <col width="65">
+            <col width="95">
+            <col width="320">
+            <col width="85">
+            <col width="145">
+          </colgroup>
+          ${companyRow}
+          <tr><th colspan="5" style="font-size:18pt; text-align:center;">${escapeHtml(d.project)} 報價單</th></tr>
+          <tr>
+            <td colspan="2" style="font-size:14pt;"><strong>報價日期</strong></td>
+            <td colspan="3" style="font-size:14pt;">${escapeHtml(d.date)}</td>
+          </tr>
+          <tr>
+            <td colspan="2" style="font-size:14pt;"><strong>客戶姓名</strong></td>
+            <td colspan="3" style="font-size:14pt;">${escapeHtml(d.client)}</td>
+          </tr>
+          <tr>
+            <td colspan="2" style="font-size:14pt;"><strong>聯絡電話</strong></td>
+            <td colspan="3" style="font-size:14pt;">${escapeHtml(d.phone)}</td>
+          </tr>
+          <tr>
+            <td colspan="2" style="font-size:14pt;"><strong>施工地址</strong></td>
+            <td colspan="3" style="font-size:14pt;">${escapeHtml(d.address)}</td>
+          </tr>
+          <tr style="background:#f0f0f0; font-weight:bold; height:32px;">
+            <th style="font-size:14pt;">項次</th>
+            <th style="font-size:14pt;">類別</th>
+            <th style="font-size:14pt;">內容</th>
+            <th style="font-size:14pt;">數量</th>
+            <th style="font-size:14pt;">報價金額</th>
+          </tr>
+          ${rows}
+          <tr style="font-weight:bold; height:32px;">
+            <td colspan="4" align="right" style="font-size:14pt;">總計金額（新台幣）</td>
+            <td align="right" style="font-size:14pt;">${d.totalQuote}</td>
+          </tr>
+          <tr>
+            <td colspan="5" style="border:none; height:16px;"></td>
+          </tr>
+          <tr>
+            <td colspan="5" style="font-size:8pt; vertical-align:top; text-align:left; border-top:1px dashed #666;">
+              <strong>備註／付款條件：</strong><br>${remarksHtml}
+            </td>
+          </tr>
+          <tr>
+            <td colspan="5" style="border:none; height:24px;"></td>
+          </tr>
+          <tr>
+            <td colspan="5" style="font-size:14pt; text-align:right; border:none;">
+              收款人/客戶簽名 ______________________
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
+    `;
+
+    downloadFile('\ufeff' + html, `${d.project}_報價單.xls`, 'application/vnd.ms-excel;charset=utf-8');
+  }
+
+  function downloadFile(content, filename, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[s]));
+  }
+</script>
+</body>
+</html>
